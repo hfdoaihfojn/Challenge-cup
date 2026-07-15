@@ -1,0 +1,23 @@
+# 大型仿真日志
+*.npz
+
+# 外部库
+gym-pybullet-drones/
+
+# 论文PDF
+*.pdf
+
+# 录制的视频
+videos/
+
+# Python缓存
+__pycache__/
+*.pyc
+
+# IDE
+.claude/
+.vscode/
+.idea/
+
+# 临时文件
+generate_doc.py
