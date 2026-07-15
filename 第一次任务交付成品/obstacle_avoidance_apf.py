@@ -1,11 +1,13 @@
 """
 传统APF对比 (纯引力+斥力, 无切向力)
-碰撞: loadURDF (硬碰撞, 碰到即坠毁)
+碰撞: loadURDF (硬碰撞, 碰到即坠毁) 或 飞行段(t>=2s) 坠地 z<0.3
+到达: 飞行段内到目标 XY 距离 < 0.5m (与坠毁解耦)
 
 用法:
     conda activate drones
-    cd D:\gym-pybullet-drones
-    python d:/挑战杯/第一次任务交付成品/obstacle_avoidance_apf.py
+    cd D:\\gym-pybullet-drones
+    python d:/挑战杯/第一次任务交付成品/obstacle_avoidance_apf.py --scenario cross
+    python d:/挑战杯/第一次任务交付成品/obstacle_avoidance_apf.py --scenario trap
 """
 
 import os, sys, time, argparse
@@ -21,30 +23,52 @@ from gym_pybullet_drones.control.DSLPIDControl import DSLPIDControl
 from gym_pybullet_drones.utils.enums import DroneModel, Physics
 from gym_pybullet_drones.utils.utils import sync
 
-OUTPUT_DIR = r"d:\挑战杯\第一次任务交付成品\apf_results"
 NUM_DRONES = 3; NUM_CAV = 3
 SIM_DURATION_SEC = 30; CTRL_FREQ = 48
+HOVER_SEC = 2.0  # 悬停预热时长 (秒), 预热段贴地不计入坠毁
 
-# 公共参数 (与SAPF完全相同)
+# 公共参数 (与EAPF完全相同)
 XI = 3.0; ETA = 5.0; Q_STAR = 1.5; V_MAX = 3.0
 
-INIT_XYZS  = np.array([[-2,-2,1.0],[-2,1.8,1.0],[ 2,-2,1.2]])
-TARGET_POS = np.array([[ 2, 2,1.5],[ 2,-2,1.5],[-2, 2,1.3]])
-INIT_RPYS  = np.zeros((NUM_DRONES,3))
+# 到达/坠毁阈值
+ARRIVE_R = 0.5     # 到目标 XY 距离 < 0.5m 判定到达
+CRASH_Z   = 0.3    # 飞行段 z < 0.3 判定坠毁
 
-# 障碍物 (与SAPF完全相同)
-UAV_STATIC  = [[ 0.0, 0.0, 1.3, 0.4, 'cube']]
-UAV_DYNAMIC = [[ 0.0,-0.3, 1.3, 0.35, 0, 0.5, 0.25]]
-CAV_STATIC  = [[ 0.0, 0.0, 0.4, 0.5, 'cube'],
-               [ 1.5,-1.0, 0.4, 0.4, 'cube'],
-               [-1.0, 1.5, 0.4, 0.4, 'cube']]
+# ============================================================================
+# 场景定义: 与 EAPF 完全一致 (公平对比)
+SCENARIOS = {
+    "cross": {
+        "INIT_XYZS":  np.array([[-2,-2,1.0],[-2,1.8,1.0],[ 2,-2,1.2]]),
+        "TARGET_POS": np.array([[ 2, 2,1.5],[ 2,-2,1.5],[-2, 2,1.3]]),
+        "UAV_STATIC":  [[ 0.0, 0.0, 1.3, 0.4, 'cube']],
+        "CAV_STATIC":  [[ 0.0, 0.0, 0.4, 0.5, 'cube'],
+                        [ 1.5,-1.0, 0.4, 0.4, 'cube'],
+                        [-1.0, 1.5, 0.4, 0.4, 'cube']],
+    },
+    "trap": {
+        "INIT_XYZS":  np.array([[-2.5,-0.5,1.0],[-2.9, 0.0,1.0],[-2.5, 0.5,1.2]]),
+        "TARGET_POS": np.array([[ 2.5, 0.6,1.5],[ 2.9, 0.0,1.5],[ 2.5,-0.6,1.3]]),
+        "UAV_STATIC":  [[ 0.0, 0.5, 1.3, 0.8, 'cube'],
+                        [ 0.0,-0.5, 1.3, 0.8, 'cube']],
+        "CAV_STATIC":  [[ 0.0, 0.0, 0.4, 0.5, 'cube'],
+                        [ 1.5,-1.0, 0.4, 0.4, 'cube'],
+                        [-1.0, 1.5, 0.4, 0.4, 'cube']],
+        # trap场景: CAV限制在目标侧(x>1.5)巡逻, 远离闸门(x=0)与起飞区, 避免干扰狭窄闸门处的UAV
+        "CAV_INIT":  np.array([[ 2.2, 2.2,0.5],[ 2.2,-2.2,0.5],[ 2.2, 0.0,0.5]]),
+        "CAV_BOUNDS":[1.5,2.5,-2.5,2.5],  # [xmin,xmax,ymin,ymax]  仅目标侧区域
+        # trap场景: CAV地面静态障碍物移到目标侧远端, 不放在闸门正下方(0,0)干扰UAV
+        "CAV_STATIC":  [[ 1.8, 1.8, 0.4, 0.4, 'cube'],
+                        [ 1.8,-1.8, 0.4, 0.4, 'cube'],
+                        [ 2.2, 0.0, 0.4, 0.4, 'cube']],
+        # trap场景: UAV动态障碍物放在目标侧远端, 不干扰闸门处的UAV (闸门本身已是难点)
+        "UAV_DYNAMIC": [[ 1.8, 1.8, 1.3, 0.35, 0, 0.3, 0.25]],
+    },
+}
+UAV_DYNAMIC_DEFAULT = [[ 0.0,-0.3, 1.3, 0.35, 0, 0.5, 0.25]]
 CAV_DYNAMIC = [[ 0.5, 0.5, 0.4, 0.4, 1, 0.6, 0.3]]
-
-ALL_STATIC  = UAV_STATIC + CAV_STATIC
-ALL_DYNAMIC = UAV_DYNAMIC + CAV_DYNAMIC
-
-CAV_INIT  = np.array([[ 2.0, 2.0,0.5],[-2.0, 2.0,0.5],[-2.0,-2.0,0.5]])
-CAV_PATROL_BOUNDS = [-2.5, 2.5, -2.5, 2.5]
+CAV_INIT_DEFAULT  = np.array([[ 2.0, 2.0,0.5],[-2.0, 2.0,0.5],[-2.0,-2.0,0.5]])
+CAV_PATROL_BOUNDS_DEFAULT = [-2.5, 2.5, -2.5, 2.5]  # [xmin, xmax, ymin, ymax]
+INIT_RPYS  = np.zeros((NUM_DRONES,3))
 
 # ============================================================================
 def compute_apf(cp, cv, target, static_obs, dyn_obs, cavs):
@@ -91,11 +115,13 @@ def cav_apf(cp,tp,so,oc):
     if sp > V_MAX*0.5: vd = vd/sp*(V_MAX*0.5)
     return vd
 
-def update_cavs(cid,ids,cp_,cv_,dt,dco=None,wps=None):
+def update_cavs(cid,ids,cp_,cv_,dt,dco=None,wps=None,cav_static=None,cav_bounds=None):
     if wps is None:
         wps = [np.array([cp_[i][0],cp_[i][1],0.5]) for i in range(NUM_CAV)]
-    xmin,xmax,ymin,ymax = CAV_PATROL_BOUNDS
-    ca = [np.array([x,y,z]) for x,y,z,_,_ in CAV_STATIC]
+    if cav_bounds is None: cav_bounds = CAV_PATROL_BOUNDS_DEFAULT
+    xmin,xmax,ymin,ymax = cav_bounds
+    if cav_static is None: cav_static = CAV_STATIC
+    ca = [np.array([x,y,z]) for x,y,z,_,_ in cav_static]
     if dco is not None: ca.append(dco)
     for i in range(NUM_CAV):
         wp = wps[i]
@@ -111,11 +137,12 @@ def update_cavs(cid,ids,cp_,cv_,dt,dco=None,wps=None):
     return cp_,cv_,wps
 
 # ============================================================================
+UAV_DYNAMIC = UAV_DYNAMIC_DEFAULT  # 模块全局, run() 中按场景覆盖
 _dyn_cfgs = []
 def update_dyn_obs(cid,ids,t):
     global _dyn_cfgs
     if not _dyn_cfgs:
-        for x,y,z,s,ax,amp,freq in ALL_DYNAMIC:
+        for x,y,z,s,ax,amp,freq in (UAV_DYNAMIC+CAV_DYNAMIC):
             _dyn_cfgs.append({'ax':ax,'amp':amp,'freq':freq,'sx':x,'sy':y,'z':z})
     pos,vel = [],[]
     for bid,cfg in zip(ids,_dyn_cfgs):
@@ -131,8 +158,30 @@ def update_dyn_obs(cid,ids,t):
     return pos,vel
 
 # ============================================================================
-def run(gui=True,record_video=False):
-    os.makedirs(OUTPUT_DIR,exist_ok=True)
+def check_collision(cid, drone_id, obs_ids):
+    """硬碰撞检测: 无人机与任何障碍物接触即坠毁 (落实文档"碰到即坠毁")"""
+    for oid in obs_ids:
+        if p.getContactPoints(bodyA=drone_id, bodyB=oid, physicsClientId=cid):
+            return True
+    return False
+
+# ============================================================================
+def run(scenario="cross", gui=True, record_video=False):
+    global UAV_DYNAMIC, _dyn_cfgs
+    scn = SCENARIOS[scenario]
+    INIT_XYZS  = scn["INIT_XYZS"]
+    TARGET_POS = scn["TARGET_POS"]
+    UAV_STATIC = scn["UAV_STATIC"]
+    CAV_STATIC = scn["CAV_STATIC"]
+    UAV_DYNAMIC = scn.get("UAV_DYNAMIC", UAV_DYNAMIC_DEFAULT)  # 按场景覆盖
+    _dyn_cfgs = []  # 重置动态障碍物配置缓存
+    ALL_STATIC = UAV_STATIC + CAV_STATIC
+    ALL_DYNAMIC = UAV_DYNAMIC + CAV_DYNAMIC
+    CAV_INIT = scn.get("CAV_INIT", CAV_INIT_DEFAULT)
+    CAV_BOUNDS = scn.get("CAV_BOUNDS", CAV_PATROL_BOUNDS_DEFAULT)
+
+    OUTPUT_DIR = rf"d:\挑战杯\第一次任务交付成品\apf_results{'' if scenario=='cross' else '_'+scenario}"
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
     env = CtrlAviary(drone_model=DroneModel.CF2X,num_drones=NUM_DRONES,
                      initial_xyzs=INIT_XYZS,initial_rpys=INIT_RPYS,
                      physics=Physics.PYB,pyb_freq=240,ctrl_freq=CTRL_FREQ,
@@ -140,6 +189,8 @@ def run(gui=True,record_video=False):
     cid = env.getPyBulletClient()
     p.setAdditionalSearchPath(pybullet_data.getDataPath(),physicsClientId=cid)
     obs,_ = env.reset()
+    # 关闭 PyBullet 左侧调试侧栏 (录像更干净)
+    p.configureDebugVisualizer(p.COV_ENABLE_GUI, 0, physicsClientId=cid)
 
     sids=[]; dids=[]; cids_=[]
     for x,y,z,s,_ in UAV_STATIC:
@@ -158,9 +209,24 @@ def run(gui=True,record_video=False):
         v = p.createVisualShape(p.GEOM_BOX,halfExtents=[0.4,0.4,0.2],rgbaColor=[1,0.4,0,1],physicsClientId=cid)
         cids_.append(p.createMultiBody(0,-1,v,[x,y,z],physicsClientId=cid))
     tc = [[0.1,0.4,1,0.6],[1,0.5,0.1,0.6],[0.1,0.8,0.2,0.6]]
+    goal_ids=[]
     for i in range(NUM_DRONES):
         v=p.createVisualShape(p.GEOM_SPHERE,radius=0.5,rgbaColor=tc[i],physicsClientId=cid)
-        p.createMultiBody(0,-1,v,TARGET_POS[i],physicsClientId=cid)
+        goal_ids.append(p.createMultiBody(0,-1,v,TARGET_POS[i],physicsClientId=cid))
+
+    # ---- GUI 标注: UAV编号跟随无人机; 目标点标 GOAL ----
+    dbg_ids=[]
+    if gui:
+        for i in range(NUM_DRONES):
+            t=p.addUserDebugText(str(i+1), textPosition=[0,0,0.15],
+                                 textColorRGB=[0,0,0], textSize=2.0,
+                                 parentObjectUniqueId=int(env.DRONE_IDS[i]), parentLinkIndex=-1,
+                                 physicsClientId=cid)
+            dbg_ids.append(t)
+        for i in range(NUM_DRONES):
+            t=p.addUserDebugText(f"GOAL {i+1}", textPosition=TARGET_POS[i]+np.array([0,0,0.6]),
+                                 textColorRGB=[0.2,0.2,0.2], textSize=1.5, physicsClientId=cid)
+            dbg_ids.append(t)
 
     ctrl = [DSLPIDControl(drone_model=DroneModel.CF2X) for _ in range(NUM_DRONES)]
     TS = int(SIM_DURATION_SEC*CTRL_FREQ)
@@ -170,15 +236,16 @@ def run(gui=True,record_video=False):
     cp_=CAV_INIT.copy().astype(float); cv_=np.zeros((NUM_CAV,3))
     wps = [np.array([cp_[i][0],cp_[i][1],0.5]) for i in range(NUM_CAV)]
     action=np.zeros((NUM_DRONES,4)); START=time.time()
-    arrived=np.zeros(NUM_DRONES,bool); HS=int(2.0*CTRL_FREQ)
+    arrived=np.zeros(NUM_DRONES,bool); crashed=np.zeros(NUM_DRONES,bool)
+    HS=int(HOVER_SEC*CTRL_FREQ)
     np.random.seed(42)
 
-    print(f"[APF] 开始仿真, {SIM_DURATION_SEC}秒, {TS}步...",flush=True)
+    print(f"[APF/{scenario}] 开始仿真, {SIM_DURATION_SEC}秒, {TS}步...",flush=True)
     for step in range(TS):
         st=step/CTRL_FREQ
         dp_,dv_=update_dyn_obs(cid,dids,st)
         dco = dp_[len(UAV_DYNAMIC)] if len(dp_)>len(UAV_DYNAMIC) else None
-        cp_,cv_,wps = update_cavs(cid,cids_,cp_,cv_,1.0/CTRL_FREQ,dco,wps)
+        cp_,cv_,wps = update_cavs(cid,cids_,cp_,cv_,1.0/CTRL_FREQ,dco,wps,CAV_STATIC,CAV_BOUNDS)
         ap=obs[:,0:3].copy(); av=obs[:,10:13].copy()
         if step<HS:
             for i in range(NUM_DRONES):
@@ -186,8 +253,19 @@ def run(gui=True,record_video=False):
             obs,_,_,_,_=env.step(action); continue
         for i in range(NUM_DRONES):
             cp=ap[i]; cv=av[i]
-            if np.linalg.norm(cp-TARGET_POS[i])<0.5: arrived[i]=True
-            if arrived[i]: tp=TARGET_POS[i].copy()
+            if not crashed[i] and check_collision(cid, i, sids):
+                crashed[i]=True
+                print(f"[APF/{scenario}] UAV{i+1} 触碰障碍物 -> 坠毁 @t={st:.1f}s",flush=True)
+            if not crashed[i] and cp[2] < CRASH_Z:
+                crashed[i]=True
+                print(f"[APF/{scenario}] UAV{i+1} 坠地(z={cp[2]:.2f}<0.3) -> 坠毁 @t={st:.1f}s",flush=True)
+            if not crashed[i] and not arrived[i] and np.linalg.norm(cp[:2]-TARGET_POS[i,:2])<ARRIVE_R:
+                arrived[i]=True
+                print(f"[APF/{scenario}] UAV{i+1} 到达目标 @t={st:.1f}s",flush=True)
+            if crashed[i]:
+                tp=cp.copy()
+            elif arrived[i]:
+                tp=TARGET_POS[i].copy()
             else:
                 vd=compute_apf(cp,cv,TARGET_POS[i],ALL_STATIC,dp_,cp_)
                 spd=np.linalg.norm(vd)
@@ -216,17 +294,35 @@ def run(gui=True,record_video=False):
              pos=lp,vel=lv,min_obs_dist=lmd,min_drone_dist=ldd,
              dyn_obs_pos=ldp,cav_pos=lcp,
              init_xyzs=INIT_XYZS,target_pos=TARGET_POS,
-             static_obs=st_obs,dynamic_obs=ALL_DYNAMIC)
-    print(f"[APF] 到达状态: {arrived}",flush=True)
-    plot_traj(lp,ldp,lcp)
+             static_obs=st_obs,dynamic_obs=ALL_DYNAMIC,
+             arrived=arrived, crashed=crashed, hover_steps=HS,
+             scenario=scenario, arrive_r=ARRIVE_R, crash_z=CRASH_Z)
+    print(f"[APF/{scenario}] 到达: {arrived.tolist()}  坠毁: {crashed.tolist()}",flush=True)
+    plot_traj(lp,ldp,lcp,scenario,TARGET_POS,UAV_STATIC,CAV_STATIC,arrived,crashed,OUTPUT_DIR)
 
-def plot_traj(lp,ldp,lcp):
-    fig=plt.figure(figsize=(10,8)); ax=fig.add_subplot(111,projection='3d')
+# ============================================================================
+def plot_traj(lp,ldp,lcp,scenario,TARGET_POS,UAV_STATIC,CAV_STATIC,arrived,crashed,OUTPUT_DIR):
+    fig=plt.figure(figsize=(11,8.5)); ax=fig.add_subplot(111,projection='3d')
     cs=['#1f77b4','#ff7f0e','#2ca02c']
     for i in range(NUM_DRONES):
-        ax.plot(lp[i,:,0],lp[i,:,1],lp[i,:,2],color=cs[i],lw=1,label=f'无人机{i+1}')
-        ax.scatter(*lp[i,0,:],color=cs[i],marker='o',s=50)
-        ax.scatter(*lp[i,-1,:],color=cs[i],marker='s',s=50)
+        ls = '--' if crashed[i] else '-'
+        ax.plot(lp[i,:,0],lp[i,:,1],lp[i,:,2],color=cs[i],lw=1.3,ls=ls,
+                label=f'无人机{i+1}'+(' (坠毁)' if crashed[i] else (' 到达' if arrived[i] else ' 未到达')))
+        ax.scatter(*lp[i,0,:],color=cs[i],marker='o',s=120,zorder=5,edgecolors='black',linewidths=1.2)
+        ax.text(lp[i,0,0],lp[i,0,1],lp[i,0,2]+0.25, str(i+1),
+                color='black', fontsize=13, fontweight='bold', ha='center',
+                bbox=dict(boxstyle='circle,pad=0.2',fc='white',ec=cs[i],alpha=0.9))
+        n=lp[i].shape[0]; step_arrow=max(1,int(3.5*CTRL_FREQ))
+        for a in range(int(HOVER_SEC*CTRL_FREQ), n-1, step_arrow):
+            dx,dy,dz = lp[i,a+2]-lp[i,a]
+            if abs(dx)+abs(dy)>0.02:
+                ax.quiver(lp[i,a,0],lp[i,a,1],lp[i,a,2],dx,dy,dz,
+                          color=cs[i],arrow_length_ratio=0.6,lw=1.4,alpha=0.85)
+    for i in range(NUM_DRONES):
+        ax.scatter(*TARGET_POS[i],color=cs[i],marker='*',s=220,zorder=5,edgecolors='black',linewidths=0.8)
+        ax.text(TARGET_POS[i][0],TARGET_POS[i][1],TARGET_POS[i][2]+0.45,f'GOAL {i+1}',
+                color='#222',fontsize=11,fontweight='bold',ha='center',
+                bbox=dict(boxstyle='round,pad=0.25',fc='lightyellow',ec='gray',alpha=0.9))
     for x,y,z,s,_ in UAV_STATIC:
         r=s*0.25; u=np.linspace(0,2*np.pi,20); h=s*0.25
         for zv in np.linspace(z-h,z+h,5): ax.plot(x+r*np.cos(u),y+r*np.sin(u),zv,color='red',alpha=0.4,lw=0.5)
@@ -236,10 +332,13 @@ def plot_traj(lp,ldp,lcp):
     for k in range(ldp.shape[0]): ax.plot(ldp[k,:,0],ldp[k,:,1],ldp[k,:,2],color='blue',alpha=0.4,lw=0.8,ls='--')
     for k in range(lcp.shape[0]): ax.plot(lcp[k,:,0],lcp[k,:,1],lcp[k,:,2],color='green',alpha=0.5,lw=0.8,ls=':',label='地面车' if k==0 else '')
     ax.set_xlabel('X(米)');ax.set_ylabel('Y(米)');ax.set_zlabel('Z(米)')
-    ax.set_title('传统APF -- 无人机避障轨迹');ax.legend()
+    scn_name = "十字交叉场景" if scenario=="cross" else "狭窄闸门场景(经典APF卡死)"
+    ax.set_title(f'传统APF (Khatib 1986) — {scn_name}\n到达 {int(arrived.sum())}/3  坠毁 {int(crashed.sum())}/3  未到达 {int((~arrived & ~crashed).sum())}/3')
+    ax.legend(loc='upper left', fontsize=8)
     plt.tight_layout();plt.savefig(os.path.join(OUTPUT_DIR,"apf_trajectory.png"),dpi=150);plt.close()
 
 if __name__=="__main__":
     ap=argparse.ArgumentParser()
+    ap.add_argument("--scenario",choices=list(SCENARIOS.keys()),default="cross")
     ap.add_argument("--nogui",action="store_true");ap.add_argument("--record",action="store_true")
-    a=ap.parse_args(); run(gui=not a.nogui,record_video=a.record)
+    a=ap.parse_args(); run(scenario=a.scenario,gui=not a.nogui,record_video=a.record)

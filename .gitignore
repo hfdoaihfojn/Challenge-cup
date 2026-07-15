@@ -18,6 +18,9 @@ __pycache__/
 .claude/
 .vscode/
 .idea/
+.zcode/
 
 # 临时文件
 generate_doc.py
+_*.py
+_*.txt
