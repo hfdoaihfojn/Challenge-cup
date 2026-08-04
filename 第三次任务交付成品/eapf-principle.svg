@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">
+<defs>
+  <marker id="green" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#239b56"/></marker>
+  <marker id="red" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#c0392b"/></marker>
+  <marker id="orange" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#d68910"/></marker>
+  <marker id="blue" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#2471a3"/></marker>
+</defs>
+<rect width="1200" height="700" fill="#fbfcfd"/>
+<text x="600" y="42" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="28" font-weight="700" fill="#1f2d3d">EAPF 局部避障原理：合力驱动与主动绕行</text>
+<text x="600" y="72" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="15" fill="#5d6d7e">在目标引导和障碍排斥之外，增加切向力打破对称场中的方向不确定性</text>
+<line x1="100" y1="560" x2="1030" y2="560" stroke="#aab7b8" stroke-width="2"/>
+<line x1="120" y1="590" x2="120" y2="150" stroke="#aab7b8" stroke-width="2"/>
+<text x="1040" y="566" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="14" fill="#7b7d7d">X</text>
+<text x="108" y="138" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="14" fill="#7b7d7d">Y</text>
+<rect x="515" y="300" width="150" height="150" rx="6" fill="#f5b7b1" stroke="#c0392b" stroke-width="3"/>
+<text x="590" y="382" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="18" font-weight="700" fill="#922b21">障碍物</text>
+<circle cx="270" cy="430" r="34" fill="#5dade2" stroke="#1f618d" stroke-width="4"/>
+<text x="270" y="437" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="18" font-weight="700" fill="#ffffff">UAV</text>
+<polygon points="940,140 949,164 975,165 954,181 961,207 940,192 919,207 926,181 905,165 931,164" fill="#f4d03f" stroke="#9a7d0a" stroke-width="2"/>
+<text x="940" y="230" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="17" font-weight="700" fill="#7d6608">当前目标</text>
+<path d="M305 420 C470 350 690 230 900 173" fill="none" stroke="#239b56" stroke-width="6" marker-end="url(#green)"/>
+<text x="510" y="275" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="19" font-weight="700" fill="#239b56">目标引力 v_att</text>
+<path d="M515 375 L325 425" fill="none" stroke="#c0392b" stroke-width="6" marker-end="url(#red)"/>
+<text x="360" y="370" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="19" font-weight="700" fill="#c0392b">障碍斥力 v_rep</text>
+<path d="M475 455 C420 310 490 215 620 245 C705 265 728 335 675 392" fill="none" stroke="#d68910" stroke-width="6" marker-end="url(#orange)"/>
+<text x="720" y="290" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="19" font-weight="700" fill="#b9770e">切向绕行 v_tan</text>
+<circle cx="590" cy="375" r="155" fill="none" stroke="#d5dbdb" stroke-width="2" stroke-dasharray="8 8"/>
+<text x="700" y="535" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="14" fill="#7b7d7d">有效感知范围 Q*</text>
+<rect x="820" y="300" width="315" height="188" rx="8" fill="#eaf4fb" stroke="#2471a3" stroke-width="2"/>
+<text x="978" y="335" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="18" font-weight="700" fill="#1f618d">垂直安全约束</text>
+<line x1="900" y1="448" x2="900" y2="365" stroke="#2471a3" stroke-width="5" marker-end="url(#blue)"/>
+<text x="930" y="405" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="16" fill="#1f618d">v_ground</text>
+<text x="930" y="432" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="14" fill="#5d6d7e">低高度时提供向上修正</text>
+<rect x="90" y="615" width="1040" height="52" rx="8" fill="#f2f4f4" stroke="#bfc9ca" stroke-width="1"/>
+<text x="600" y="648" text-anchor="middle" font-family="Arial,Microsoft YaHei,SimHei,sans-serif" font-size="22" font-weight="700" fill="#273746">v_des = v_att + v_rep + v_tan + v_ground</text>
+</svg>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+<defs>
+  <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#34495e"/></marker>
+  <marker id="b" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#2471a3"/></marker>
+  <marker id="r" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#c0392b"/></marker>
+</defs>
+<rect width="1200" height="760" fill="#fbfcfd"/>
+<text x="600" y="42" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="28" font-weight="700" fill="#1f2d3d">目标队列状态机与控制闭环</text>
+<text x="600" y="72" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="15" fill="#5d6d7e">到达后稳定停留，再决定切换或完成；故障事件可从任意执行状态进入重建队列</text>
+<rect x="50" y="160" width="190" height="82" rx="8" fill="#eaf4fb" stroke="#2471a3" stroke-width="2"/>
+<text x="145" y="195" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="18" font-weight="700" fill="#1f618d">执行当前目标</text><text x="145" y="220" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="13" fill="#5d6d7e">队列头部目标</text>
+<polygon points="330,145 430,201 330,257 230,201" fill="#f8f9f9" stroke="#7b7d7d" stroke-width="2"/>
+<text x="330" y="196" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="17" font-weight="700" fill="#34495e">达到距离阈值？</text>
+<rect x="520" y="160" width="190" height="82" rx="8" fill="#fff4e5" stroke="#d68910" stroke-width="2"/>
+<text x="615" y="195" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="18" font-weight="700" fill="#935116">稳定停留</text><text x="615" y="220" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="13" fill="#7d6608">约 1 s，保持目标中心</text>
+<polygon points="800,145 900,201 800,257 700,201" fill="#f8f9f9" stroke="#7b7d7d" stroke-width="2"/>
+<text x="800" y="196" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="17" font-weight="700" fill="#34495e">队列有剩余？</text>
+<rect x="980" y="160" width="170" height="82" rx="8" fill="#e8f8f5" stroke="#148f77" stroke-width="2"/>
+<text x="1065" y="195" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="18" font-weight="700" fill="#117864">任务完成</text><text x="1065" y="220" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="13" fill="#5d6d7e">标记 UAV 完成</text>
+<path d="M240 201 L226 201 M240 201 L323 201 M430 201 L514 201 M710 201 L793 201 M900 201 L974 201" fill="none" stroke="#34495e" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="263" y="186" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="13" fill="#c0392b">否</text><text x="460" y="186" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="13" fill="#117864">是</text><text x="730" y="186" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="13" fill="#117864">否</text><text x="925" y="186" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="13" fill="#117864">是</text>
+<rect x="690" y="330" width="220" height="82" rx="8" fill="#eaf4fb" stroke="#2471a3" stroke-width="2"/>
+<text x="800" y="365" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="18" font-weight="700" fill="#1f618d">切换下一个目标</text><text x="800" y="390" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="13" fill="#5d6d7e">队列索引前移</text>
+<path d="M800 257 L800 324" fill="none" stroke="#2471a3" stroke-width="2.5" marker-end="url(#b)"/>
+<path d="M690 371 C560 371 560 290 145 290 C65 290 55 255 55 245" fill="none" stroke="#2471a3" stroke-width="2.5" marker-end="url(#b)"/>
+<text x="384" y="310" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="14" fill="#1f618d">返回执行新队列头部</text>
+<rect x="420" y="455" width="260" height="82" rx="8" fill="#f9ebea" stroke="#c0392b" stroke-width="2"/>
+<text x="550" y="490" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="18" font-weight="700" fill="#922b21">节点故障事件</text><text x="550" y="515" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="13" fill="#7b241c">剔除节点，重建目标队列</text>
+<path d="M145 242 C145 430 420 430 420 496" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#r)"/>
+<path d="M800 330 C800 430 680 430 680 496" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#r)"/>
+<rect x="745" y="455" width="260" height="82" rx="8" fill="#fff4e5" stroke="#d68910" stroke-width="2"/>
+<text x="875" y="490" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="18" font-weight="700" fill="#935116">重建队列</text><text x="875" y="515" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="13" fill="#7d6608">匹配、追加、排序后下发</text>
+<path d="M680 496 L739 496" fill="none" stroke="#d68910" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M875 455 C875 355 615 355 615 248" fill="none" stroke="#d68910" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="105" y="620" width="990" height="68" rx="8" fill="#f2f4f4" stroke="#bfc9ca" stroke-width="1"/>
+<text x="600" y="648" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="17" font-weight="700" fill="#34495e">每个控制周期：读取状态 → EAPF 计算 → 速度/位置限幅 → PID 执行 → 状态反馈</text>
+<text x="600" y="673" text-anchor="middle" font-family="Microsoft YaHei,SimHei,Arial,sans-serif" font-size="14" fill="#5d6d7e">上层更新目标，底层持续处理障碍物，目标切换不重置避障闭环</text>
+</svg>
